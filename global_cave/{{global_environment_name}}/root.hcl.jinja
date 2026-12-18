@@ -1,0 +1,62 @@
+remote_state {
+  backend = "gcs"
+  generate = {
+    path      = "backend.tf"
+    if_exists = "overwrite_terragrunt"
+  }
+  config = {
+    bucket = "{{ state_bucket }}"
+    prefix = "{{ global_environment_name }}/${path_relative_to_include()}"
+  }
+}
+
+inputs = {
+  owner             = "{{ owner }}"
+  project_id        = "{{ project_id }}"
+  region            = "{{ region }}"
+  zone              = "{{ zone }}"
+  environment       = "{{ global_environment_name }}"
+  domain_name       = "{{ domain_name }}"
+  global_server     = "{{ global_server }}"
+  docker_registry   = "{{ docker_registry }}"
+  gcp_user_account  = "{{ gcp_user_account }}"
+  letsencrypt_email = "{{ letsencrypt_email }}"
+  sql_instance_name = "{{ global_sql_instance_name }}"
+  auth_db_name      = "{{ auth_db_name }}"
+  info_db_name      = "{{ info_db_name }}"
+
+  # Secret Manager secrets created by hand (see MIGRATION.md / QUICKSTART.md)
+  cave_secret_name       = "{{ global_cave_secret_name }}"
+  auth_oauth_secret_name = "{{ auth_oauth_secret_name }}"
+
+  # helmfile reads static outputs (redis host, database names, nglstate
+  # settings) straight from this state file
+  helm_terraform_state_url = "gs://{{ state_bucket }}/{{ global_environment_name }}/static/default.tfstate"
+
+  # dns variables
+  dns_zone = "{{ dns_zone }}"
+
+  # Optional configurations - only included if values are provided
+{%- if vpc_name_override %}
+  vpc_name_override = "{{ vpc_name_override }}"
+{%- endif %}
+{%- if redis_name_override %}
+  redis_name_override = "{{ redis_name_override }}"
+{%- endif %}
+{%- if nglstate_bucket_path %}
+  nglstate_bucket_path = "{{ nglstate_bucket_path }}"
+{%- endif %}
+
+  # Bucket for the JSON bodies of shortened links. scripts/terragrunt_import.sh
+  # imports an existing one and stops if its location differs from this.
+  nglstate_bucket_location = "{{ nglstate_bucket_location }}"
+
+  # Datastore (Firestore in Datastore mode) that backs the nglstate link
+  # shortener. When migrating, these must name the database and namespace your
+  # existing links live in (JSON_DB_TABLE_NAME in the old environment file).
+  # scripts/terragrunt_import.sh, run from static/, imports the database and
+  # stops if the location here differs from the real one.
+  datastore_database_name = "{{ datastore_database_name }}"
+  datastore_location_id   = "{{ datastore_location }}"
+  datastore_namespace     = "{{ datastore_namespace }}"
+}

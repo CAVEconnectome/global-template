@@ -1,0 +1,29 @@
+terraform {
+  source = {% if local_modules_repo %}"${get_repo_root()}/../{{ local_modules_repo }}/modules/global_cluster"{% else %}"tfr:///CAVEconnectome/cave/google//modules/global_cluster?version={{ terraform_module_version }}"{% endif %}
+}
+
+include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
+
+dependency "static" {
+  config_path = "../static"
+}
+
+inputs = {
+  network        = dependency.static.outputs.network_self_link
+  subnetwork     = dependency.static.outputs.subnetwork_self_link
+  cluster_prefix = "{{ global_cluster_prefix }}"
+  dns_entries = {
+    "{{ global_cluster_prefix }}" = {
+      zone        = "{{ dns_zone }}"
+      domain_name = "{{ global_cluster_prefix }}.{{ domain_name }}"
+    },
+    # When migrating, remove this entry until {{ global_cluster_prefix }}.{{ domain_name }}
+    # works, so the existing global keeps serving {{ global_environment_name }}.{{ domain_name }}.
+    "{{ global_environment_name }}" = {
+      zone        = "{{ dns_zone }}"
+      domain_name = "{{ global_environment_name }}.{{ domain_name }}"
+    }
+  }
+}

@@ -77,3 +77,92 @@ docker_registry:
   default: docker.io/caveconnectome
   validator: "{% if not docker_registry %}docker_registry is required{% endif %}"
 
+
+letsencrypt_email:
+  type: str
+  help: Email for letsencrypt certificates.
+  default: "{{ gcp_user_account }}"
+  validator: "{% if '@' not in letsencrypt_email %}letsencrypt_email must be a valid email address{% endif %}"
+
+terraform_module_version:
+  type: str
+  help: Release of the CAVEconnectome/cave/google terraform modules to pin (a tag of terraform-google-cave, without the v).
+  default: "0.18.0"
+  validator: "{% if not terraform_module_version | regex_search('^[0-9]+\\.[0-9]+\\.[0-9]+$') %}terraform_module_version must look like 0.18.0{% endif %}"
+
+local_modules_repo:
+  type: str
+  help: "Optional: a terraform-google-cave checkout next to this repository, to source modules locally instead of the pinned release. Skipped if blank."
+  default: ""
+
+# ---------------------
+#   Global services
+# ---------------------
+
+global_server:
+  type: str
+  help: Public hostname of the global services (auth, info, nglstate).
+  default: "{{ global_environment_name }}.{{ domain_name }}"
+  validator: "{% if not global_server %}global_server is required{% endif %}"
+
+global_sql_instance_name:
+  type: str
+  help: Cloud SQL Postgres instance for the global services. When migrating, use SQL_INSTANCE_NAME from your old environment file.
+  default: "{{ owner }}-{{ global_environment_name }}"
+  validator: "{% if not global_sql_instance_name %}global_sql_instance_name is required{% endif %}"
+
+auth_db_name:
+  type: str
+  help: Cloud SQL database for auth. When migrating, use SQL_AUTH_DB_NAME.
+  default: auth
+
+info_db_name:
+  type: str
+  help: Cloud SQL database for the info service. When migrating, use SQL_INFO_DB_NAME.
+  default: info
+
+global_cave_secret_name:
+  type: str
+  help: 'Secret Manager secret holding the CAVE service token JSON ({"token": ...}) for the global services.'
+  default: "{{ global_environment_name }}-cave-token"
+
+auth_oauth_secret_name:
+  type: str
+  help: Secret Manager secret holding the Google OAuth web client JSON that auth signs in with. Created by hand in the Cloud console.
+  default: "{{ global_environment_name }}-oauth-client"
+
+redis_name_override:
+  type: str
+  help: "Optional: existing Redis instance to adopt (REDIS_NAME when migrating). Blank names it <owner>-<global_environment_name>-redis."
+  default: ""
+
+nglstate_bucket_path:
+  type: str
+  help: "Optional: gs:// path where nglstate stores state JSON, possibly a folder in the bucket (NGLSTATE_BUCKET_PATH when migrating). Terraform manages the bucket; the import script adopts an existing one. Blank uses <project_id>-<global_environment_name>-nglstate."
+  default: ""
+  validator: "{% if nglstate_bucket_path and not nglstate_bucket_path.startswith('gs://') %}nglstate_bucket_path must start with gs://{% endif %}"
+
+nglstate_bucket_location:
+  type: str
+  help: Location of the nglstate bucket (a region like us-east1, or a multi-region like US). Cannot change in place; when migrating, the import script checks it against the real bucket.
+  default: "{{ region }}"
+
+# ---------------------------------
+#   Datastore (nglstate link store)
+# ---------------------------------
+
+datastore_database_name:
+  type: str
+  help: Firestore database (Datastore mode) that stores shortened neuroglancer links. Leave as (default) — CAVEdeployment always used it, and nglstate only reads it.
+  default: "(default)"
+
+datastore_location:
+  type: str
+  help: Location of that database (a region like us-east1, or a multi-region like nam5). Cannot change after creation; when migrating, the import script checks it against the real database.
+  default: "{{ region }}"
+
+datastore_namespace:
+  type: str
+  help: Datastore namespace that holds the shortened links. When migrating, use JSON_DB_TABLE_NAME from your old environment file.
+  default: neuroglancerjsondb
+  validator: "{% if not datastore_namespace %}datastore_namespace is required{% endif %}"

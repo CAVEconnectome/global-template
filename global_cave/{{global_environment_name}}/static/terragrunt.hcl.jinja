@@ -1,0 +1,10 @@
+# Long-lived global infrastructure (VPC, Cloud SQL, DNS zone, Datastore).
+# Adopt existing resources with ../scripts/terragrunt_import.sh before applying.
+
+terraform {
+  source = {% if local_modules_repo %}"${get_repo_root()}/../{{ local_modules_repo }}/modules/global_infrastructure"{% else %}"tfr:///CAVEconnectome/cave/google//modules/global_infrastructure?version={{ terraform_module_version }}"{% endif %}
+}
+
+include "root" {
+  path = find_in_parent_folders("root.hcl")
+}
